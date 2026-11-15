@@ -1,17 +1,23 @@
 """Collect a small, shareable copy of the results into results/.
 
-What goes in (everything else stays on scratch: raw activations, per-turn transcripts, per-GPU logs):
+What goes in (everything else stays on scratch: raw activations, per-GPU logs):
   results/summaries/          every *.json in artifacts/ (fits, screens, label checks, grid and replication summaries)
   results/sessions/<run>.tar.gz   meta.json + sess_*_trials.json for every run directory in outputs/
+  results/transcripts/<run>.tar.gz   per-turn session transcripts (sess_*.jsonl): replies, targets, marker paths, per-move errors;
+                              read by plot_trajectories.py, figures_runs.py and the effective-rotation analysis
   results/trials.csv.gz       one row per trial across all runs, for quick analysis
   results/logs/               campaign status files and job stdout (*.status, *.out, *.txt)
 
-Usage: python scripts/build_results.py
+Archives extract into outputs/ with the original layout: tar xzf results/transcripts/v4.tar.gz -C outputs
+
+Usage: python scripts/build_results.py                    rebuild everything
+       python scripts/build_results.py transcripts        rebuild only the named parts
 """
 import csv
 import gzip
 import json
 import shutil
+import sys
 import tarfile
 from pathlib import Path
 
@@ -41,6 +47,19 @@ def pack_sessions():
     for run in sorted(p for p in (ROOT / "outputs").iterdir() if p.is_dir()):
         with tarfile.open(dst / f"{run.name}.tar.gz", "w:gz") as tar:
             for f in session_files(run):
+                tar.add(f, arcname=str(f.relative_to(ROOT / "outputs")))
+
+
+def pack_transcripts():
+    dst = OUT / "transcripts"
+    dst.mkdir(parents=True, exist_ok=True)
+    for run in sorted(p for p in (ROOT / "outputs").iterdir() if p.is_dir()):
+        files = sorted(run.rglob("sess_*.jsonl"))
+        if not files:
+            continue
+        with gzip.GzipFile(dst / f"{run.name}.tar.gz", "wb", mtime=0) as gz, \
+                tarfile.open(fileobj=gz, mode="w") as tar:
+            for f in files:
                 tar.add(f, arcname=str(f.relative_to(ROOT / "outputs")))
 
 
@@ -84,13 +103,15 @@ def copy_logs():
             shutil.copy2(f, dst / f.name)
 
 
+PARTS = {"summaries": copy_summaries, "sessions": pack_sessions, "transcripts": pack_transcripts,
+         "trials": trials_table, "logs": copy_logs}
+
 if __name__ == "__main__":
-    if OUT.exists():
+    wanted = sys.argv[1:] or list(PARTS)
+    if not sys.argv[1:] and OUT.exists():
         shutil.rmtree(OUT)
-    OUT.mkdir()
-    copy_summaries()
-    pack_sessions()
-    trials_table()
-    copy_logs()
+    OUT.mkdir(exist_ok=True)
+    for part in wanted:
+        PARTS[part]()
     total = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
     print(f"wrote {OUT} ({total / 1e6:.1f} MB)")

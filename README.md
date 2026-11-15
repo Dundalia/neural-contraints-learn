@@ -173,10 +173,21 @@ results/            small copy of the results (see below)
 **`results/`** is what fits in git:
 - `summaries/`: every JSON summary (fits, screens, label checks, `v5_grid.json`, `v6_replication.json`).
 - `sessions/<run>.tar.gz`: `meta.json` plus per-session `sess_*_trials.json` for each run.
+- `transcripts/<run>.tar.gz`: the per-turn session transcripts (`sess_*.jsonl`, one line per turn: the reply, target, marker position before and after, the applied path, per-move angular errors and speeds), for every run from v2 to v7. These are what the trajectory figures and the effective-rotation analysis are computed from. The Aug 10 pilots (`g3`, `g4`, `sham`) have none: their transcripts were deleted by the Mila scratch purge before they were archived.
 - `trials.csv.gz`: one row per trial across all runs. Columns are run, shard, session, draw, alignment, θ, severity, magnitude, block, trial, acquired, moves used, mean angular error in radians, number of moves.
 - `logs/`: campaign status files and job stdout.
 
-Not in git, because of size, but kept on Mila scratch under `/network/scratch/b/baldelld/MATS/neural-contraints-learn/`: cached activations (`artifacts/*.npz`, 2.7 GB), per-turn session transcripts (`outputs/**/sess_*.jsonl`, 370 MB) and per-GPU logs. Ask Davide if you need them.
+The archives extract into `outputs/` with the original layout, so every script works on them unchanged. For example, to redraw a trajectory figure:
+
+```bash
+mkdir -p outputs
+for f in results/sessions/*.tar.gz results/transcripts/*.tar.gz; do tar xzf "$f" -C outputs; done
+python scripts/plot_trajectories.py --dir outputs/v4 --arm 0.7        # figures/trajectories/ came from v4
+```
+
+The per-run figures in `figures/runs/<run>/` say in `PROVENANCE.txt` which `outputs/` directory they came from (v5, v6q, v6g_d9, v6g_d17, v7q_d0, v7q_d13).
+
+Not in git, because of size, but kept on Mila scratch under `/network/scratch/b/baldelld/MATS/neural-contraints-learn/`: cached activations (`artifacts/*.npz`, 2.7 GB) and per-GPU logs. Ask Davide if you need them.
 
 In the trajectory figures, `sequence_a0.7_s001.png` means alignment 0.7, session 1; `sequence_control_…` is a session with no perturbation. Note that alignment 1.0 is still a perturbation: the decoder is rotated, just within the manifold.
 
