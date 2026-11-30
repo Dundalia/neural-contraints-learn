@@ -7,10 +7,10 @@ role: corrected decoder, second population
 sweep directory: outputs/v7q_d0
 calibration artifacts: artifacts/v7q
 
-sessions written: 4
-perturbed: 4   control: 0
-usable for the grid analysis (>= 40 perturbation trials): 3
-truncated below that: 1
+sessions written: 132
+perturbed: 125   control: 6
+usable for the grid analysis (>= 40 perturbation trials): 112
+truncated below that: 13
 
 CAVEAT ON ANY CURVE GROUPED BY ALIGNMENT
 The grid is triangular for two reasons, both hatched in 03_cells.png. A cell needs alignment >=
